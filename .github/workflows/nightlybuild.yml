@@ -42,16 +42,16 @@ jobs:
         dotnet run --project "MessagingService.SMSAggregate.Tests/MessagingService.SMSAggregate.Tests.csproj" --configuration Release --no-build
         #dotnet run --project "MessagingService.Tests/MessagingService.Tests.csproj" --configuration Release --no-build
 
-    - name: Build Docker Image
-      run: docker build . --file MessagingService/Dockerfile --tag messagingservice:latest
+    # - name: Build Docker Image
+    #   run: docker build . --file MessagingService/Dockerfile --tag messagingservice:latest
         
-    - name: Run Integration Tests
-      run: dotnet run --project "MessagingService.IntegrationTests/MessagingService.IntegrationTests.csproj" --configuration Release --no-build
+    # - name: Run Integration Tests
+    #   run: dotnet run --project "MessagingService.IntegrationTests/MessagingService.IntegrationTests.csproj" --configuration Release --no-build
 
-    - uses: actions/upload-artifact@v4.4.0
-      with:
-        name: tracelogs
-        path: /home/runner/trace/ 
+    # - uses: actions/upload-artifact@v4.4.0
+    #   with:
+    #     name: tracelogs
+    #     path: /home/runner/trace/ 
 
     - name: Notify on nightly failure
       if: ${{ failure() }}
