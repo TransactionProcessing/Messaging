@@ -55,7 +55,7 @@ namespace MessagingService.IntegrationTests.Common
         /// </summary>
         /// <param name="logger">The logger.</param>
         /// <param name="testingContext">The testing context.</param>
-        public DockerHelper()
+        public DockerHelper() : base()
         {
             this.TestingContext = new TestingContext();     
             this.TestId = Guid.NewGuid();
@@ -85,10 +85,35 @@ namespace MessagingService.IntegrationTests.Common
             
             HttpClient httpClient = CreateHttpClient();
 
-            using HttpResponseMessage messagingHealthResponse = await httpClient.GetAsync(
-                $"https://localhost:{this.MessagingServicePort}/health",
-                cancellationToken).ConfigureAwait(false);
-            messagingHealthResponse.EnsureSuccessStatusCode();
+            Int32 messagingPort = this.MessagingServicePort;
+            try
+            {
+                using HttpResponseMessage messagingHealthResponse = await httpClient.GetAsync(
+                    $"https://localhost:{messagingPort}/health",
+                    cancellationToken).ConfigureAwait(false);
+                messagingHealthResponse.EnsureSuccessStatusCode();
+            }
+            catch (HttpRequestException httpsException)
+            {
+                String httpProbeResult;
+                using CancellationTokenSource diagnosticTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                diagnosticTimeout.CancelAfter(TimeSpan.FromSeconds(5));
+                try
+                {
+                    using HttpResponseMessage httpResponse = await httpClient.GetAsync(
+                        $"http://localhost:{messagingPort}/health",
+                        diagnosticTimeout.Token).ConfigureAwait(false);
+                    httpProbeResult = $"HTTP returned {(Int32)httpResponse.StatusCode} ({httpResponse.StatusCode}).";
+                }
+                catch (Exception httpException) when (httpException is HttpRequestException or OperationCanceledException)
+                {
+                    httpProbeResult = $"HTTP probe failed with {httpException.GetType().Name}: {httpException.Message}";
+                }
+
+                throw new HttpRequestException(
+                    $"HTTPS health probe to localhost:{messagingPort} failed. {httpProbeResult}",
+                    httpsException);
+            }
             
             this.SecurityServiceClient = new SecurityServiceClient(SecurityServiceBaseAddressResolver, httpClient, Serialise, Deserialise);
             this.MessagingServiceClient = new MessagingServiceClient(MessagingServiceBaseAddressResolver, httpClient, Serialise, Deserialise);
@@ -145,6 +170,7 @@ namespace MessagingService.IntegrationTests.Common
             };
 
             return base.SetupMessagingServiceContainer()
+                .WithEnvironment("AppSettings:MessagingServiceApi", $"https://messaging{this.TestId:N}:5006")
                 .WithResourceMapping(
                     this.IntegrationTestCertificate.CertificateDirectory,
                     this.IntegrationTestCertificate.ContainerCertificateDirectory);
@@ -180,6 +206,7 @@ namespace MessagingService.IntegrationTests.Common
             // Configure inner-most handler with SSL bypass
             HttpClientHandler clientHandler = new()
             {
+                UseProxy = false,
                 ServerCertificateCustomValidationCallback = (message, cert, chain, errors) => true
             };
 

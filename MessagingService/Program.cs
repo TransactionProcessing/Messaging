@@ -51,6 +51,10 @@ public static class Program
 
         ConfigureConfiguration(builder.Configuration, builder.Environment, assemblyDirectory);
         builder.WebHost.ConfigureTransactionProcessingHttps();
+        builder.WebHost.ConfigureKestrel(options =>
+        {
+            options.ListenAnyIP(5006, listenOptions => listenOptions.UseHttps());
+        });
         
         ConfigurationReader.Initialise(builder.Configuration);
         ConfigureSentry(builder);

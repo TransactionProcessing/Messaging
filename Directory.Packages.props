@@ -4,7 +4,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageVersion Include="TransactionProcessing.ClientProxyBase" Version="2026.11.9" />
-    <PackageVersion Include="HealthMonitoring.Client" Version="2026.10.3.76" />
+    <PackageVersion Include="HealthMonitoring.Client" Version="2026.11.2.79" />
     <PackageVersion Include="TransactionProcessing.UnionResults" Version="2026.11.9" />
     <PackageVersion Include="NLog.Extensions.Logging" Version="6.3.0" />
     <PackageVersion Include="MediatR" Version="15.0.0" />
@@ -54,8 +54,8 @@
     <PackageVersion Include="NUnit3TestAdapter" Version="6.3.1" />
     <PackageVersion Include="Reqnroll" Version="3.3.4" />
     <PackageVersion Include="Reqnroll.NUnit" Version="3.3.4" />
-    <PackageVersion Include="SecurityService.Client" Version="2026.10.3.219" />
-    <PackageVersion Include="SecurityService.IntegrationTesting.Helpers" Version="2026.10.3.219" />
+    <PackageVersion Include="SecurityService.Client" Version="2026.11.2.221" />
+    <PackageVersion Include="SecurityService.IntegrationTesting.Helpers" Version="2026.11.2.221" />
     <PackageVersion Include="coverlet.collector" Version="10.1.1" />
   </ItemGroup>
 </Project>
