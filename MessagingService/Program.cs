@@ -24,9 +24,11 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
+using System.Net.Http;
 using System.Reflection;
 using TransactionProcessing.ApiDefaults;
 using TransactionProcessing.CertificateDefaults;
+using TransactionProcessing.ConfigurationService;
 
 namespace MessagingService;
 
@@ -49,12 +51,36 @@ public static class Program
         builder.Logging.AddConsole();
         builder.Logging.AddNLog();
 
-        ConfigureConfiguration(builder.Configuration, builder.Environment, assemblyDirectory);
-        builder.WebHost.ConfigureTransactionProcessingHttps();
-        builder.WebHost.ConfigureKestrel(options =>
-        {
-            options.ListenAnyIP(5006, listenOptions => listenOptions.UseHttps());
+        bool isIntegrationTest = builder.Environment.IsEnvironment("IntegrationTest");
+        // Now get the values from the config
+        IReadOnlySet<IConfigurationProvider> trackedProviders = builder.Configuration.TrackConfigurationProviders(configuration => {
+            configuration.AddConfigurationService(options => {
+                string? configServiceUrl = Environment.GetEnvironmentVariable("CONFIG_SERVICE_URL");
+                string baseAddress = string.IsNullOrWhiteSpace(configServiceUrl)
+                    ? configuration["ConfigurationHost:BaseAddress"]!
+                    : configServiceUrl;
+                options.BaseAddress = new Uri(baseAddress);
+                options.ServiceId = configuration["ConfigurationHost:ServiceId"]!;
+                options.ApiKey = configuration["ConfigurationHost:ApiKey"]!;
+
+                if (isIntegrationTest) {
+                    options.HttpClient = new HttpClient(new HttpClientHandler {
+                                                                                  ServerCertificateCustomValidationCallback = (message, cert, chain, errors) => true
+                                                                              });
+                }
+            });
+
+            configuration.AddInMemoryCollection(new Dictionary<string, string?> {
+                                                                                    ["HealthMonitoring:Service:Version"] =
+                                                                                        Assembly.GetEntryAssembly()?.GetName().Version?.ToString() ?? "0.0.0.0"
+                                                                                });
+
+            // Add any other sources you want the endpoint to include here.
+
         });
+        builder.Configuration.AddEnvironmentVariables();
+
+        builder.WebHost.ConfigureTransactionProcessingHttps();
         
         ConfigurationReader.Initialise(builder.Configuration);
         ConfigureSentry(builder);
@@ -74,7 +100,7 @@ public static class Program
         });
 
         WebApplication app = builder.Build();
-        ConfigureApplication(app);
+        ConfigureApplication(app, trackedProviders);
         app.Run();
     }
     
@@ -93,29 +119,7 @@ public static class Program
             b.LoadConfigurationFromFile(nlogConfigPath);
         });
     }
-
-    private static void ConfigureConfiguration(IConfigurationManager configuration,
-                                               IHostEnvironment environment,
-                                               string basePath)
-    {
-        RemoveDefaultAppSettingsSources(configuration, environment.EnvironmentName);
-
-        configuration.SetBasePath(basePath)
-            .AddJsonFile("hosting.json", optional: true)
-            .AddJsonFile($"hosting.{environment.EnvironmentName}.json", optional: true)
-            .AddJsonFile("/home/txnproc/config/appsettings.json", optional: true, reloadOnChange: true)
-            .AddJsonFile($"/home/txnproc/config/appsettings.{environment.EnvironmentName}.json", optional: true, reloadOnChange: true)
-            .AddJsonFile("appsettings.json", optional: true, reloadOnChange: true)
-            .AddJsonFile($"appsettings.{environment.EnvironmentName}.json", optional: true, reloadOnChange: true)
-            .AddJsonFile("/home/txnproc/config/appsettings.local.json", optional: true, reloadOnChange: true)
-            .AddEnvironmentVariables()
-            .AddInMemoryCollection(new Dictionary<string, string>
-            {
-                ["HealthMonitoring:Service:Version"] = Assembly.GetEntryAssembly()?.GetName().Version?.ToString() ?? "0.0.0.0",
-                ["HealthMonitoring:Service:HealthUrl"] = GetHttpsHealthUrl(configuration["HealthMonitoring:Service:HealthUrl"])
-            });
-    }
-
+    
     private static string GetHttpsHealthUrl(string? healthUrl)
     {
         if (!Uri.TryCreate(healthUrl, UriKind.Absolute, out Uri? uri))
@@ -130,21 +134,6 @@ public static class Program
         };
 
         return uriBuilder.Uri.ToString();
-    }
-
-    private static void RemoveDefaultAppSettingsSources(IConfigurationManager configuration,
-                                                        string environmentName)
-    {
-        string environmentSettingsPath = $"appsettings.{environmentName}.json";
-
-        for (int index = configuration.Sources.Count - 1; index >= 0; index--)
-        {
-            if (configuration.Sources[index] is JsonConfigurationSource jsonSource
-                && (jsonSource.Path == "appsettings.json" || jsonSource.Path == environmentSettingsPath))
-            {
-                configuration.Sources.RemoveAt(index);
-            }
-        }
     }
 
     private static void ConfigureSentry(WebApplicationBuilder builder)
@@ -167,7 +156,7 @@ public static class Program
         }
     }
 
-    private static void ConfigureApplication(WebApplication app)
+    private static void ConfigureApplication(WebApplication app, IReadOnlySet<IConfigurationProvider> trackedProviders)
     {
         if (app.Environment.IsDevelopment())
         {
@@ -197,6 +186,7 @@ public static class Program
         app.MapEmailEndpoints();
         app.MapSMSEndpoints();
         app.MapDomainEventEndpoint();
+        app.MapConfigurationEndpoint(trackedProviders);
 
         app.MapHealthChecks("health", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
         {
