@@ -20,6 +20,7 @@
     <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" />
     <PackageReference Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets" />
     <PackageReference Include="OpenIddict.Core" />
+    <PackageReference Include="TransactionProcessing.ConfigurationService" />
     <PackageReference Include="TransactionProcessing.Shared" />
     <PackageReference Include="TransactionProcessing.Shared.Logger" />
     <PackageReference Include="Microsoft.Extensions.Logging.Console" />

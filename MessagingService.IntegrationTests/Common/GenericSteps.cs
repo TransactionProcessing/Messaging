@@ -35,7 +35,8 @@ namespace MessagingService.IntegrationTests.Common
             LogManager.Setup().SetupLogFactory(setup =>
                 setup.AddCallSiteHiddenAssembly(typeof(NlogLogger).Assembly));
 
-            DockerServices dockerServices = DockerServices.SqlServer | DockerServices.MessagingService | DockerServices.KurrentDb | DockerServices.SecurityService;
+            DockerServices dockerServices = DockerServices.SqlServer | DockerServices.MessagingService | DockerServices.KurrentDb 
+                                            | DockerServices.SecurityService | DockerServices.ConfigurationService;
 
             this.TestingContext.DockerHelper = new();
             this.TestingContext.DockerHelper.Logger = logger;
