@@ -80,7 +80,7 @@ public static class Program
         });
         builder.Configuration.AddEnvironmentVariables();
 
-        builder.WebHost.ConfigureTransactionProcessingHttps();
+        ConfigureCertificateDefaults(builder);
         
         ConfigurationReader.Initialise(builder.Configuration);
         ConfigureSentry(builder);
@@ -102,6 +102,20 @@ public static class Program
         WebApplication app = builder.Build();
         ConfigureApplication(app, trackedProviders);
         app.Run();
+    }
+
+    internal static void ConfigureCertificateDefaults(WebApplicationBuilder builder)
+    {
+        const string reloadEnabledKey = "ServiceOptions:KestrelOptions:ReloadEnabled";
+        if (builder.Configuration[reloadEnabledKey] is null)
+        {
+            builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                [reloadEnabledKey] = "true"
+            });
+        }
+
+        builder.WebHost.ConfigureTransactionProcessingHttps();
     }
     
     private static void ConfigureLogging()

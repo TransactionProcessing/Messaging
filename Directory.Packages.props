@@ -28,7 +28,7 @@
     <PackageVersion Include="TransactionProcessing.Shared.IntegrationTesting" Version="2026.12.4" />
     <PackageVersion Include="TransactionProcessing.Shared.Logger" Version="2026.12.4" />
     <PackageVersion Include="TransactionProcessing.UnionResults.AspNetCore" Version="2026.12.4" />
-    <PackageVersion Include="TransactionProcessing.CertificateDefaults" Version="2026.12.4" />
+    <PackageVersion Include="TransactionProcessing.CertificateDefaults" Version="2026.12.5" />
     <PackageVersion Include="Ductus.FluentDocker" Version="2.85.0" />
     <PackageVersion Include="Reqnroll.Tools.MsBuild.Generation" Version="3.3.4" />
     <PackageVersion Include="NUnit" Version="5.0.0" />
