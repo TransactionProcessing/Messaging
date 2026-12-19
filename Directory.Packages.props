@@ -3,10 +3,10 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
   <ItemGroup>
-    <PackageVersion Include="TransactionProcessing.ClientProxyBase" Version="2026.12.4" />
+    <PackageVersion Include="TransactionProcessing.ClientProxyBase" Version="2026.12.6" />
     <PackageVersion Include="HealthMonitoring.Client" Version="2026.11.2.79" />
     <PackageVersion Include="TransactionProcessing.ConfigurationService" Version="2026.12.4" />
-    <PackageVersion Include="TransactionProcessing.UnionResults" Version="2026.12.4" />
+    <PackageVersion Include="TransactionProcessing.UnionResults" Version="2026.12.6" />
     <PackageVersion Include="NLog.Extensions.Logging" Version="6.3.0" />
     <PackageVersion Include="MediatR" Version="15.0.0" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="11.0.0" />
