@@ -46,10 +46,8 @@ namespace MessagingService.IntegrationTests.Common
 
             await Setup.GlobalSetup(this.TestingContext.DockerHelper);
 
-            this.TestingContext.DockerHelper.DockerCredentials = Setup.DockerCredentials;
             this.TestingContext.DockerHelper.SqlCredentials = Setup.SqlCredentials;
-            this.TestingContext.DockerHelper.SqlServerContainerName = "sharedsqlserver";
-
+            
             this.TestingContext.DockerHelper.SetImageDetails(ContainerType.MessagingService, ("messagingservice", false));
 
             this.TestingContext.Logger = logger;
